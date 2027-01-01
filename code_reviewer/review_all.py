@@ -32,16 +32,17 @@ def write_content_to_file(content, save_dir, filename):
 
 
 def app(target_dir, suffix='.py', save_dir='./review/'):
-    target_dir = target_dir
-    save_dir = save_dir
-    files = find_files_by_suffix(directory=target_dir,
-                                 suffix=suffix)
-    if files:
-        for fp in files:
+    for fp in find_files_by_suffix(target_dir, suffix):
+        try:
             content = review.gen_review(fp)
-            filename = os.path.basename(fp)
-            filename = f'review_{filename}'
-            write_content_to_file(content, save_dir, filename)
+            if not isinstance(content, str) or not content.strip():
+                raise ValueError("Empty review")
+            relative = os.path.relpath(fp, target_dir)
+            directory = os.path.join(save_dir, os.path.dirname(relative))
+            os.makedirs(directory, exist_ok=True)
+            write_content_to_file(content, directory, "review_" + os.path.basename(fp))
+        except (OSError, ValueError, KeyError, IndexError, TypeError) as error:
+            print(f"Review failed for {fp}: {error}")
 
 
 if __name__ == '__main__':
