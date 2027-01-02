@@ -21,7 +21,7 @@ from dotenv import load_dotenv
 
 # 加载敏感参数
 load_dotenv()
-langflow_app_id = os.getenv("LANGFLOW_APP_ID").strip()
+langflow_app_id = os.getenv("LANGFLOW_APP_ID", "").strip()
 
 
 # 参数
@@ -53,13 +53,9 @@ def review(message, url, headers):
         }
     }
 
-    response = requests.post(url, headers=headers, json=data)
-    if response.status_code == 200:
-        return response.json()
-    else:
-        print(f'status_code: {response.status_code}')
-
-    return None
+    response = requests.post(url, headers=headers, json=data, timeout=(5, 120))
+    response.raise_for_status()
+    return response.json()
 
 
 def gen_review(filepath):
@@ -69,6 +65,8 @@ def gen_review(filepath):
 
     content = get_content(filepath)
     if content is not None:
+        if not langflow_app_id:
+            raise ValueError("Set LANGFLOW_APP_ID before requesting a review")
         response = review(message=content,
                           url=URL,
                           headers=HEADERS)
